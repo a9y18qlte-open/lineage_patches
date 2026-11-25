@@ -1,0 +1,72 @@
+diff --git a/daemon/restart_service.cpp b/daemon/restart_service.cpp
+index 8934db30..0c691cc2 100644
+--- a/daemon/restart_service.cpp
++++ b/daemon/restart_service.cpp
+@@ -40,7 +40,13 @@ void restart_root_service(unique_fd fd) {
+     }
+ 
+ #if defined(__ANDROID__) && !defined(__ANDROID_RECOVERY__)
+-    ndk::SpAIBinder binder = ndk::SpAIBinder(AServiceManager_getService("adbroot_service"));
++    AIBinder* rawBinder = nullptr;
++    if (__builtin_available(android 31, *)) {
++        rawBinder = AServiceManager_waitForService("adbroot_service");
++    } else {
++        rawBinder = AServiceManager_getService("adbroot_service");
++    }
++    ndk::SpAIBinder binder = ndk::SpAIBinder(rawBinder);
+     std::shared_ptr<aidl::android::adbroot::IADBRootService> service =
+             aidl::android::adbroot::IADBRootService::fromBinder(binder);
+     if (!service) {
+diff --git a/root/adb_root.rc b/root/adb_root.rc
+index 8c65c0b5..c0e5b64e 100644
+--- a/root/adb_root.rc
++++ b/root/adb_root.rc
+@@ -1,7 +1,9 @@
+ service adb_root /system_ext/bin/adb_root
+-    class main
++    interface aidl adbroot_service
+     user root
+     group root
++    oneshot
++    disabled
+ 
+ on post-fs-data
+     mkdir /data/adbroot 0700 root root
+diff --git a/root/adbroot_service.cpp b/root/adbroot_service.cpp
+index 9e135d41..d5bfd38e 100644
+--- a/root/adbroot_service.cpp
++++ b/root/adbroot_service.cpp
+@@ -25,6 +25,10 @@
+ #include <cutils/multiuser.h>
+ #include <private/android_filesystem_config.h>
+ 
++#include <chrono>
++#include <thread>
++#include <unistd.h>
++
+ #include "adbroot_service.h"
+ 
+ namespace {
+@@ -91,7 +95,7 @@ ADBRootService::ADBRootService() : enabled_(false) {
+ 
+ void ADBRootService::Register() {
+     auto service = ndk::SharedRefBase::make<ADBRootService>();
+-    binder_status_t status = AServiceManager_addService(
++    binder_status_t status = AServiceManager_registerLazyService(
+             service->asBinder().get(), getServiceName());
+ 
+     if (status != STATUS_OK) {
+@@ -129,6 +133,13 @@ ndk::ScopedAStatus ADBRootService::setEnabled(bool enabled) {
+         }
+     }
+ 
++    if (!enabled) {
++        std::thread([] {
++            std::this_thread::sleep_for(std::chrono::milliseconds(200));
++            _exit(0);
++        }).detach();
++    }
++
+     return ndk::ScopedAStatus::ok();
+ }
+ 
