@@ -1,8 +1,8 @@
-diff --git a/core/java/android/adb/ADBRootService.java b/core/java/android/adb/ADBRootService.java
-index 52610eadad71..c2eb48a90604 100644
---- a/core/java/android/adb/ADBRootService.java
-+++ b/core/java/android/adb/ADBRootService.java
-@@ -48,7 +48,7 @@ public class ADBRootService {
+diff --git a/core/java/android/adb/AdbRootService.java b/core/java/android/adb/AdbRootService.java
+index 7d57970c6d68..81ad207775a9 100644
+--- a/core/java/android/adb/AdbRootService.java
++++ b/core/java/android/adb/AdbRootService.java
+@@ -48,7 +48,7 @@ public class AdbRootService {
              return mService;
          }
  
@@ -10,4 +10,4 @@ index 52610eadad71..c2eb48a90604 100644
 +        final IBinder service = ServiceManager.waitForService(ADB_ROOT_SERVICE);
          if (service != null) {
              service.linkToDeath(mDeathRecipient, 0);
-             mService = IADBRootService.Stub.asInterface(service);
+             mService = IAdbRootService.Stub.asInterface(service);
