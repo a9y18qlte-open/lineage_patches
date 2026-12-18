@@ -2,12 +2,16 @@ diff --git a/core/java/android/adb/ADBRootService.java b/core/java/android/adb/A
 index 52610eadad71..c2eb48a90604 100644
 --- a/core/java/android/adb/ADBRootService.java
 +++ b/core/java/android/adb/ADBRootService.java
-@@ -48,7 +48,7 @@ public class ADBRootService {
+@@ -48,7 +48,11 @@ public class ADBRootService {
              return mService;
          }
  
 -        final IBinder service = ServiceManager.getService(ADB_ROOT_SERVICE);
-+        final IBinder service = ServiceManager.waitForService(ADB_ROOT_SERVICE);
++        final boolean hasAdbRoot = new java.io.File("/system_ext/bin/adb_root").exists()
++                || new java.io.File("/system/bin/adb_root").exists();
++        final IBinder service = hasAdbRoot
++                ? ServiceManager.waitForService(ADB_ROOT_SERVICE)
++                : ServiceManager.getService(ADB_ROOT_SERVICE);
          if (service != null) {
              service.linkToDeath(mDeathRecipient, 0);
              mService = IADBRootService.Stub.asInterface(service);
